@@ -1,0 +1,785 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ToDo List - Cow Farm</title>
+
+<style>
+/* =========================
+   基本設定
+========================= */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  padding: 30px 15px 280px;
+  font-family: "Yu Gothic", "Meiryo", sans-serif;
+  color: #594735;
+  overflow-x: hidden;
+
+  /* 空と草原 */
+  background:
+    radial-gradient(ellipse 65px 25px at 12% 13%, white 98%, transparent),
+    radial-gradient(ellipse 80px 32px at 20% 12%, white 98%, transparent),
+    radial-gradient(ellipse 65px 25px at 72% 20%, white 98%, transparent),
+    radial-gradient(ellipse 80px 32px at 81% 19%, white 98%, transparent),
+    linear-gradient(
+      to bottom,
+      #82cef3 0%,
+      #d8f2ff 48%,
+      #a8d77a 48%,
+      #78b84f 100%
+    );
+  background-attachment: fixed;
+}
+
+/* =========================
+   太陽
+========================= */
+.sun {
+  position: fixed;
+  top: 35px;
+  right: 8%;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: #ffdf65;
+  border: 4px solid #f5b943;
+  z-index: 0;
+  box-shadow: 0 0 0 12px rgba(255, 225, 100, 0.2);
+}
+
+.sun::before {
+  content: "•  •";
+  position: absolute;
+  top: 25px;
+  left: 25px;
+  font-size: 22px;
+  letter-spacing: 9px;
+  color: #805b36;
+}
+
+.sun::after {
+  content: "⌣";
+  position: absolute;
+  top: 42px;
+  left: 37px;
+  font-size: 30px;
+  color: #805b36;
+}
+
+/* =========================
+   草原の牛たち
+========================= */
+.cow-field {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 牛の共通設定 */
+.cow {
+  position: absolute;
+  width: 150px;
+  height: 105px;
+  animation: walkAcross 24s linear infinite;
+  transform-origin: center bottom;
+}
+
+/* 牛ごとの位置・大きさ・速さ */
+.cow-1 {
+  top: 52%;
+  left: -180px;
+  width: 170px;
+  animation-duration: 29s;
+}
+
+.cow-2 {
+  top: 66%;
+  left: -180px;
+  width: 125px;
+  animation-duration: 22s;
+  animation-delay: -8s;
+}
+
+.cow-3 {
+  top: 78%;
+  left: -180px;
+  width: 190px;
+  animation-duration: 34s;
+  animation-delay: -17s;
+}
+
+.cow-4 {
+  top: 57%;
+  left: -180px;
+  width: 105px;
+  animation-duration: 20s;
+  animation-delay: -13s;
+}
+
+.cow-5 {
+  top: 72%;
+  left: -180px;
+  width: 145px;
+  animation-duration: 27s;
+  animation-delay: -5s;
+}
+
+.cow-6 {
+  top: 85%;
+  left: -180px;
+  width: 115px;
+  animation-duration: 23s;
+  animation-delay: -19s;
+}
+
+.cow-7 {
+  top: 61%;
+  left: -180px;
+  width: 155px;
+  animation-duration: 31s;
+  animation-delay: -23s;
+}
+
+/* 草原を横切る動き */
+@keyframes walkAcross {
+  0% {
+    transform: translateX(-200px) scaleX(1);
+  }
+  49% {
+    transform: translateX(calc(100vw + 200px)) scaleX(1);
+  }
+  50% {
+    transform: translateX(calc(100vw + 200px)) scaleX(-1);
+  }
+  99% {
+    transform: translateX(-200px) scaleX(-1);
+  }
+  100% {
+    transform: translateX(-200px) scaleX(1);
+  }
+}
+
+/* 足の動き */
+.leg-front,
+.leg-back {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: legWalk 0.55s ease-in-out infinite alternate;
+}
+
+.leg-front:nth-of-type(even),
+.leg-back:nth-of-type(even) {
+  animation-delay: -0.27s;
+}
+
+@keyframes legWalk {
+  from { transform: rotate(-17deg); }
+  to { transform: rotate(17deg); }
+}
+
+/* 体の揺れ */
+.cow-body {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: bodyWalk 0.55s ease-in-out infinite alternate;
+}
+
+@keyframes bodyWalk {
+  from { transform: translateY(0); }
+  to { transform: translateY(-3px); }
+}
+
+/* しっぽ */
+.cow-tail {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: tailSwing 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes tailSwing {
+  from { transform: rotate(-12deg); }
+  to { transform: rotate(18deg); }
+}
+
+/* =========================
+   牛のイラスト
+========================= */
+.cow svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* =========================
+   ToDoカード
+========================= */
+.container {
+  position: relative;
+  z-index: 3;
+  max-width: 480px;
+  margin: 25px auto;
+  padding: 15px;
+  border: 3px solid white;
+  border-radius: 28px;
+
+  background-color: white;
+  background-image:
+    radial-gradient(ellipse 55px 38px at 5% 8%, #29231f 98%, transparent),
+    radial-gradient(ellipse 65px 45px at 95% 10%, #29231f 98%, transparent),
+    radial-gradient(ellipse 48px 65px at 0% 55%, #29231f 98%, transparent),
+    radial-gradient(ellipse 60px 45px at 100% 65%, #29231f 98%, transparent),
+    radial-gradient(ellipse 65px 42px at 12% 100%, #29231f 98%, transparent),
+    radial-gradient(ellipse 55px 40px at 90% 100%, #29231f 98%, transparent);
+
+  box-shadow: 0 10px 25px rgba(50, 70, 50, 0.2);
+}
+
+.inner {
+  background: rgba(255, 253, 247, 0.97);
+  border-radius: 20px;
+  padding: 25px 20px;
+}
+
+h1 {
+  text-align: center;
+  font-size: 36px;
+  color: #59402e;
+  margin: 12px 0;
+  letter-spacing: 2px;
+}
+
+.subtitle {
+  text-align: center;
+  color: #90765d;
+  margin: 12px 0 25px;
+}
+
+/* 入力欄 */
+.input-area {
+  display: flex;
+  gap: 9px;
+  margin-bottom: 22px;
+}
+
+input[type="text"] {
+  flex: 1;
+  min-width: 0;
+  padding: 14px;
+  font-size: 17px;
+  border: 2px solid #d8cbb9;
+  border-radius: 13px;
+  background: white;
+  color: #514235;
+  font-family: inherit;
+}
+
+button {
+  border: 1px solid #c4b39f;
+  border-radius: 13px;
+  padding: 12px 15px;
+  background: #f0e7d9;
+  color: #514235;
+  font-size: 15px;
+  font-weight: bold;
+  cursor: pointer;
+  min-height: 44px;
+  font-family: inherit;
+}
+
+button:hover {
+  background: #dfd0bb;
+}
+
+input:focus,
+button:focus {
+  outline: 3px solid #2468c9;
+  outline-offset: 3px;
+}
+
+/* ToDo一覧 */
+#todoList {
+  background: rgba(255,255,255,0.9);
+  border-radius: 15px;
+  padding: 5px 12px;
+}
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 3px;
+  border-bottom: 1px dashed #d6c8b7;
+}
+
+.todo-item:last-child {
+  border-bottom: none;
+}
+
+.todo-item input[type="checkbox"] {
+  width: 23px;
+  height: 23px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.todo-text {
+  flex: 1;
+  font-size: 18px;
+  overflow-wrap: anywhere;
+}
+
+.completed {
+  text-decoration: line-through;
+  color: #999;
+}
+
+.delete-button {
+  font-size: 13px;
+  padding: 9px 11px;
+  flex-shrink: 0;
+}
+
+.empty-message {
+  text-align: center;
+  line-height: 1.8;
+  padding: 18px 5px;
+  color: #766657;
+}
+
+.count {
+  text-align: right;
+  margin-top: 18px;
+  font-size: 15px;
+  font-weight: bold;
+}
+
+.footer {
+  text-align: center;
+  color: #8b7967;
+  font-size: 14px;
+  margin-top: 22px;
+}
+
+/* 草 */
+.grass {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 28px;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(
+      75deg,
+      transparent 0 12px,
+      rgba(54,125,48,0.4) 13px 15px,
+      transparent 16px 23px
+    );
+}
+
+/* 動きを減らす設定 */
+@media (prefers-reduced-motion: reduce) {
+  .cow,
+  .cow-body,
+  .leg-front,
+  .leg-back,
+  .cow-tail {
+    animation: none;
+  }
+}
+
+/* スマホ対応 */
+@media (max-width: 550px) {
+  .inner {
+    padding: 20px 13px;
+  }
+
+  h1 {
+    font-size: 29px;
+  }
+
+  .todo-text {
+    font-size: 16px;
+  }
+
+  .sun {
+    width: 75px;
+    height: 75px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<!-- 太陽 -->
+<div class="sun"></div>
+
+<!-- =========================
+     牛のいる草原
+========================= -->
+<div class="cow-field">
+
+<!-- 牛の共通イラストを7頭表示 -->
+<div class="cow cow-1">
+<svg viewBox="0 0 400 230">
+  <g class="cow-body">
+    <!-- しっぽ -->
+    <path class="cow-tail" d="M65 95 Q20 80 30 35"
+      fill="none" stroke="#493a30" stroke-width="7"/>
+    <path d="M30 35 Q10 15 28 5 Q55 12 40 42"
+      fill="#493a30"/>
+
+    <!-- 後ろ足 -->
+    <g fill="#f4f1e9" stroke="#493a30" stroke-width="4">
+      <path class="leg-back" d="M105 150 L95 215 L125 215 L135 150Z"/>
+      <path class="leg-back" d="M165 150 L165 215 L195 215 L195 150Z"/>
+    </g>
+
+    <!-- 体 -->
+    <path d="M70 75 Q140 45 235 70 Q310 90 310 145
+      Q280 175 110 170 Q55 155 70 75Z"
+      fill="#f7f5ed" stroke="#493a30" stroke-width="5"/>
+
+    <!-- 黒い模様 -->
+    <path d="M115 65 Q150 50 180 75 Q190 105 150 125
+      Q110 115 115 65Z" fill="#302c2a"/>
+    <path d="M225 78 Q270 72 300 112 Q310 145 275 145
+      Q245 125 225 78Z" fill="#302c2a"/>
+
+    <!-- 前足 -->
+    <g fill="#f7f5ed" stroke="#493a30" stroke-width="4">
+      <path class="leg-front" d="M230 150 L225 215 L255 215 L260 150Z"/>
+      <path class="leg-front" d="M280 145 L285 215 L315 215 L310 140Z"/>
+    </g>
+
+    <!-- 首と顔 -->
+    <path d="M280 80 Q300 30 340 50
+      Q375 65 365 115 Q350 145 305 130Z"
+      fill="#f7f5ed" stroke="#493a30" stroke-width="5"/>
+
+    <!-- 顔の黒模様 -->
+    <path d="M310 53 Q345 40 360 75 Q340 90 315 85Z"
+      fill="#302c2a"/>
+
+    <!-- 耳 -->
+    <path d="M305 55 Q275 25 290 15 Q325 20 325 55Z"
+      fill="#f7f5ed" stroke="#493a30" stroke-width="4"/>
+    <path d="M350 55 Q375 25 390 40 Q390 65 360 75Z"
+      fill="#f7f5ed" stroke="#493a30" stroke-width="4"/>
+
+    <!-- 角 -->
+    <path d="M320 48 L310 20 L330 42
+      M355 48 L365 20 L370 52"
+      fill="#e7d6ae" stroke="#493a30" stroke-width="4"/>
+
+    <!-- 鼻 -->
+    <ellipse cx="360" cy="110" rx="24" ry="17"
+      fill="#eeb6a8" stroke="#493a30" stroke-width="3"/>
+    <circle cx="350" cy="108" r="3" fill="#493a30"/>
+    <circle cx="369" cy="108" r="3" fill="#493a30"/>
+
+    <!-- 目 -->
+    <circle cx="330" cy="85" r="4" fill="#302c2a"/>
+  </g>
+</svg>
+</div>
+
+<div class="cow cow-2">
+<svg viewBox="0 0 400 230">
+  <use href="#cow-shape"/>
+  <g class="cow-body">
+    <ellipse cx="190" cy="115" rx="120" ry="65" fill="#f7f5ed" stroke="#493a30" stroke-width="5"/>
+    <path d="M130 60 Q175 45 190 90 Q170 125 135 115Z" fill="#302c2a"/>
+    <path d="M225 70 Q275 60 290 110 Q265 135 230 120Z" fill="#302c2a"/>
+    <g fill="#f7f5ed" stroke="#493a30" stroke-width="4">
+      <path class="leg-back" d="M105 150 L100 215 L130 215 L135 150Z"/>
+      <path class="leg-back" d="M165 150 L165 215 L195 215 L195 150Z"/>
+      <path class="leg-front" d="M230 150 L225 215 L255 215 L260 150Z"/>
+      <path class="leg-front" d="M280 145 L285 215 L315 215 L310 140Z"/>
+    </g>
+    <path d="M280 80 Q300 30 340 50 Q375 65 365 115 Q350 145 305 130Z" fill="#f7f5ed" stroke="#493a30" stroke-width="5"/>
+    <path d="M310 53 Q345 40 360 75 Q340 90 315 85Z" fill="#302c2a"/>
+    <ellipse cx="360" cy="110" rx="24" ry="17" fill="#eeb6a8" stroke="#493a30" stroke-width="3"/>
+    <circle cx="330" cy="85" r="4" fill="#302c2a"/>
+  </g>
+</svg>
+</div>
+
+<div class="cow cow-3">
+<svg viewBox="0 0 400 230">
+  <g class="cow-body">
+    <ellipse cx="190" cy="115" rx="120" ry="65" fill="#f7f5ed" stroke="#493a30" stroke-width="5"/>
+    <path d="M130 60 Q175 45 190 90 Q170 125 135 115Z" fill="#302c2a"/>
+    <path d="M225 70 Q275 60 290 110 Q265 135 230 120Z" fill="#302c2a"/>
+    <g fill="#f7f5ed" stroke="#493a30" stroke-width="4">
+      <path class="leg-back" d="M105 150 L100 215 L130 215 L135 150Z"/>
+      <path class="leg-back" d="M165 150 L165 215 L195 215 L195 150Z"/>
+      <path class="leg-front" d="M230 150 L225 215 L255 215 L260 150Z"/>
+      <path class="leg-front" d="M280 145 L285 215 L315 215 L310 140Z"/>
+    </g>
+    <path d="M280 80 Q300 30 340 50 Q375 65 365 115 Q350 145 305 130Z" fill="#f7f5ed" stroke="#493a30" stroke-width="5"/>
+    <path d="M310 53 Q345 40 360 75 Q340 90 315 85Z" fill="#302c2a"/>
+    <path d="M320 48 L310 20 L330 42 M355 48 L365 20 L370 52" fill="#e7d6ae" stroke="#493a30" stroke-width="4"/>
+    <ellipse cx="360" cy="110" rx="24" ry="17" fill="#eeb6a8" stroke="#493a30" stroke-width="3"/>
+    <circle cx="330" cy="85" r="4" fill="#302c2a"/>
+  </g>
+</svg>
+</div>
+
+<div class="cow cow-4">
+<svg viewBox="0 0 400 230">
+  <g class="cow-body">
+    <ellipse cx="190" cy="115" rx="120" ry="65" fill="#f7f5ed" stroke="#493a30" stroke-width="5"/>
+    <path d="M130 60 Q175 45 190 90 Q170 125 135 115Z" fill="#302c2a"/>
+    <path d="M225 70 Q275 60 290 110 Q265 135 230 120Z" fill="#302c2a"/>
+    <g fill="#f7f5ed" stroke="#493a30" stroke-width="4">
+      <path class="leg-back" d="M105 150 L100 215 L130 215 L135 150Z"/>
+      <path class="leg-back" d="M165 150 L165 215 L195 215 L195 150Z"/>
+      <path class="leg-front" d="M230 150 L225 215 L255 215 L260 150Z"/>
+      <path class="leg-front" d="M280 145 L285 215 L315 215 L310 140Z"/>
+    </g>
+    <path d="M280 80 Q300 30 340 50 Q375 65 365 115 Q350 145 305 130Z" fill="#f7f5ed" stroke="#493a30" stroke-width="5"/>
+    <ellipse cx="360" cy="110" rx="24" ry="17" fill="#eeb6a8" stroke="#493a30" stroke-width="3"/>
+    <circle cx="330" cy="85" r="4" fill="#302c2a"/>
+  </g>
+</svg>
+</div>
+
+<div class="cow cow-5">
+<svg viewBox="0 0 400 230">
+  <g class="cow-body">
+    <ellipse cx="190" cy="115" rx="120" ry="65" fill="#f7f5ed" stroke="#493a30" stroke-width="5"/>
+    <path d="M130 60 Q175 45 190 90 Q170 125 135 115Z" fill="#302c2a"/>
+    <path d="M225 70 Q275 60 290 110 Q265 135 230 120Z" fill="#302c2a"/>
+    <g fill="#f7f5ed" stroke="#493a30" stroke-width="4">
+      <path class="leg-back" d="M105 150 L100 215 L130 215 L135 150Z"/>
+      <path class="leg-back" d="M165 150 L165 215 L195 215 L195 150Z"/>
+      <path class="leg-front" d="M230 150 L225 215 L255 215 L260 150Z"/>
+      <path class="leg-front" d="M280 145 L285 215 L315 215 L310 140Z"/>
+    </g>
+    <path d="M280 80 Q300 30 340 50 Q375 65 365 115 Q350 145 305 130Z" fill="#f7f5ed" stroke="#493a30" stroke-width="5"/>
+    <ellipse cx="360" cy="110" rx="24" ry="17" fill="#eeb6a8" stroke="#493a30" stroke-width="3"/>
+    <circle cx="330" cy="85" r="4" fill="#302c2a"/>
+  </g>
+</svg>
+</div>
+
+<div class="cow cow-6">
+<svg viewBox="0 0 400 230">
+  <g class="cow-body">
+    <ellipse cx="190" cy="115" rx="120" ry="65" fill="#f7f5ed" stroke="#493a30" stroke-width="5"/>
+    <path d="M130 60 Q175 45 190 90 Q170 125 135 115Z" fill="#302c2a"/>
+    <path d="M225 70 Q275 60 290 110 Q265 135 230 120Z" fill="#302c2a"/>
+    <g fill="#f7f5ed" stroke="#493a30" stroke-width="4">
+      <path class="leg-back" d="M105 150 L100 215 L130 215 L135 150Z"/>
+      <path class="leg-back" d="M165 150 L165 215 L195 215 L195 150Z"/>
+      <path class="leg-front" d="M230 150 L225 215 L255 215 L260 150Z"/>
+      <path class="leg-front" d="M280 145 L285 215 L315 215 L310 140Z"/>
+    </g>
+    <path d="M280 80 Q300 30 340 50 Q375 65 365 115 Q350 145 305 130Z" fill="#f7f5ed" stroke="#493a30" stroke-width="5"/>
+    <ellipse cx="360" cy="110" rx="24" ry="17" fill="#eeb6a8" stroke="#493a30" stroke-width="3"/>
+    <circle cx="330" cy="85" r="4" fill="#302c2a"/>
+  </g>
+</svg>
+</div>
+
+<div class="cow cow-7">
+<svg viewBox="0 0 400 230">
+  <g class="cow-body">
+    <ellipse cx="190" cy="115" rx="120" ry="65" fill="#f7f5ed" stroke="#493a30" stroke-width="5"/>
+    <path d="M130 60 Q175 45 190 90 Q170 125 135 115Z" fill="#302c2a"/>
+    <path d="M225 70 Q275 60 290 110 Q265 135 230 120Z" fill="#302c2a"/>
+    <g fill="#f7f5ed" stroke="#493a30" stroke-width="4">
+      <path class="leg-back" d="M105 150 L100 215 L130 215 L135 150Z"/>
+      <path class="leg-back" d="M165 150 L165 215 L195 215 L195 150Z"/>
+      <path class="leg-front" d="M230 150 L225 215 L255 215 L260 150Z"/>
+      <path class="leg-front" d="M280 145 L285 215 L315 215 L310 140Z"/>
+    </g>
+    <path d="M280 80 Q300 30 340 50 Q375 65 365 115 Q350 145 305 130Z" fill="#f7f5ed" stroke="#493a30" stroke-width="5"/>
+    <ellipse cx="360" cy="110" rx="24" ry="17" fill="#eeb6a8" stroke="#493a30" stroke-width="3"/>
+    <circle cx="330" cy="85" r="4" fill="#302c2a"/>
+  </g>
+</svg>
+</div>
+
+</div>
+
+<!-- =========================
+     ToDoリスト
+========================= -->
+<div class="container">
+  <div class="inner">
+
+    <h1>ToDo List</h1>
+
+    <p class="subtitle">
+      今日も楽しく予定を整理しよう！
+    </p>
+
+    <div class="input-area">
+      <input
+        type="text"
+        id="todoInput"
+        placeholder="やることを入力"
+        aria-label="やることを入力"
+      >
+      <button id="addButton">＋ 追加</button>
+    </div>
+
+    <div id="todoList"></div>
+    <div id="count" class="count"></div>
+
+    <div class="footer">
+      のんびり、ひとつずつがんばろう
+    </div>
+
+  </div>
+</div>
+
+<div class="grass"></div>
+
+<!-- =========================
+     JavaScript
+========================= -->
+<script>
+const todoInput = document.getElementById("todoInput");
+const addButton = document.getElementById("addButton");
+const todoList = document.getElementById("todoList");
+const count = document.getElementById("count");
+
+let todos = [];
+
+// 保存データを読み込む
+try {
+  const savedTodos = localStorage.getItem("myTodos");
+
+  if (savedTodos) {
+    const data = JSON.parse(savedTodos);
+
+    if (Array.isArray(data)) {
+      todos = data.filter(todo =>
+        todo &&
+        typeof todo.text === "string" &&
+        typeof todo.completed === "boolean"
+      );
+    }
+  }
+} catch (error) {
+  todos = [];
+}
+
+// 保存する
+function saveTodos() {
+  try {
+    localStorage.setItem("myTodos", JSON.stringify(todos));
+  } catch (error) {
+    // 保存できなくてもアプリは動作する
+  }
+}
+
+// ToDoを表示
+function showTodos() {
+  todoList.innerHTML = "";
+
+  if (todos.length === 0) {
+    const message = document.createElement("p");
+    message.className = "empty-message";
+    message.textContent =
+      "まだやることがありません。上の欄に入力して追加しましょう。";
+
+    todoList.appendChild(message);
+    count.textContent = "";
+    return;
+  }
+
+  let remaining = 0;
+
+  todos.forEach((todo, index) => {
+    if (!todo.completed) {
+      remaining++;
+    }
+
+    const item = document.createElement("div");
+    item.className = "todo-item";
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = todo.completed;
+    checkbox.setAttribute("aria-label", todo.text + "を完了にする");
+
+    checkbox.addEventListener("change", function() {
+      todos[index].completed = checkbox.checked;
+      saveTodos();
+      showTodos();
+    });
+
+    const text = document.createElement("span");
+    text.className = "todo-text";
+    text.textContent = todo.text;
+
+    if (todo.completed) {
+      text.classList.add("completed");
+    }
+
+    const deleteButton = document.createElement("button");
+    deleteButton.textContent = "削除";
+    deleteButton.className = "delete-button";
+
+    deleteButton.addEventListener("click", function() {
+      todos.splice(index, 1);
+      saveTodos();
+      showTodos();
+    });
+
+    item.appendChild(checkbox);
+    item.appendChild(text);
+    item.appendChild(deleteButton);
+    todoList.appendChild(item);
+  });
+
+  count.textContent =
+    "残り " + remaining + " 件（全部で " + todos.length + " 件）";
+}
+
+// 追加する
+function addTodo() {
+  const text = todoInput.value.trim();
+
+  if (text === "") return;
+
+  todos.push({
+    text: text,
+    completed: false
+  });
+
+  saveTodos();
+  showTodos();
+
+  todoInput.value = "";
+  todoInput.focus();
+}
+
+addButton.addEventListener("click", addTodo);
+
+todoInput.addEventListener("keydown", function(event) {
+  if (event.key === "Enter") {
+    addTodo();
+  }
+});
+
+showTodos();
+</script>
+
+</body>
+</html>
